@@ -341,20 +341,38 @@ tr.current-lesson:hover {
     white-space: nowrap;
 }
 
-/* Адаптивність */
+/* Адаптивність для мобільних пристроїв */
 @media (max-width: 768px) {
+    body {
+        padding: 1rem 0.5rem; /* Зменшуємо відступи по краях екрану */
+    }
+
+    .container {
+        border-radius: 12px;
+    }
+
+    header {
+        padding: 1.5rem 1rem;
+    }
+
+    h1 {
+        font-size: 1.5rem; /* Менший заголовок */
+    }
+
     .header-top {
         flex-direction: column;
         text-align: center;
+        gap: 0.8rem;
     }
     
     .days-tabs {
         flex-wrap: nowrap;
         overflow-x: auto;
         justify-content: flex-start;
-        padding-bottom: 0.5rem;
-        /* Сховати скроллбар але залишити скролл */
+        padding-bottom: 0.8rem;
+        /* Сховати скроллбар але залишити скролл (iOS/Android) */
         scrollbar-width: none; 
+        -webkit-overflow-scrolling: touch; /* Плавний скролінг на iOS */
     }
     
     .days-tabs::-webkit-scrollbar {
@@ -363,20 +381,51 @@ tr.current-lesson:hover {
     
     .day-btn {
         flex: 0 0 auto;
+        padding: 0.6rem 1rem; /* Компактніші кнопки днів */
+        font-size: 0.9rem;
     }
     
     .group-select-wrapper {
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0.8rem;
+        width: 100%;
+    }
+
+    select, .week-toggle {
+        width: 100%; /* Розтягуємо на всю ширину на телефоні */
+    }
+
+    .week-btn {
+        flex: 1; /* Кнопки тижнів ділять ширину порівну */
+        text-align: center;
     }
     
     th, td {
-        padding: 0.75rem 0.5rem;
-        font-size: 0.9rem;
+        padding: 0.6rem 0.4rem; /* Менші відступи в таблиці */
+        font-size: 0.85rem; /* Менший шрифт в таблиці */
+    }
+
+    .schedule-content {
+        /* Дозволяємо горизонтальний скрол всієї таблиці якщо вона не влазить */
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
     
-    /* Приховуємо викладача на дуже маленьких екранах щоб влізло */
-    th:nth-child(3), td:nth-child(3) {
-        display: none;
+    /* Щоб колонка з часом і статусом не займали забагато місця */
+    .time-cell {
+        font-size: 0.8rem;
+    }
+
+    .status-badge {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* Ще менші екрани (дуже старі телефони) */
+@media (max-width: 480px) {
+    th:nth-child(4), td:nth-child(4) {
+        /* Приховуємо аудиторію, якщо зовсім немає місця, залишаючи найголовніше */
+        min-width: 50px;
     }
 }
