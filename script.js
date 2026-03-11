@@ -250,6 +250,17 @@ const today = new Date();
 let currentDay = today.getDay(); // getDay() повертає 0(Нд) - 6(Сб)
 const realDay = currentDay; // Зберігаємо реальний день для підсвіток
 let currentWeek = 1; // За замовчуванням 1 тиждень
+let isShortTime = false; // Звичайний розклад за замовчуванням
+
+// Мапа конвертації звичайного часу в скорочений (за фото користувача)
+// Ми шукаємо по початку пари, щоб дізнатися, на який час її замінити
+const shortTimeMap = {
+    "09:25": { time: "09:25 - 10:25", startTime: "09:25", endTime: "10:25" }, // 1 пара
+    "10:55": { time: "10:35 - 11:35", startTime: "10:35", endTime: "11:35" }, // 2 пара
+    "12:40": { time: "11:45 - 12:45", startTime: "11:45", endTime: "12:45" }, // 3 пара
+    "14:10": { time: "12:55 - 13:55", startTime: "12:55", endTime: "13:55" }, // 4 пара
+    "15:40": { time: "14:05 - 15:05", startTime: "14:05", endTime: "15:05" }  // 5 пара (якщо є)
+};
 
 // Зчитуємо тему з пам'яті браузера
 let isDarkTheme = localStorage.getItem('theme') === 'dark';
@@ -264,6 +275,7 @@ if (currentDay === 0 || currentDay === 6) {
 const groupSelect = document.getElementById("group-select");
 const dayButtons = document.querySelectorAll(".day-btn");
 const weekButtons = document.querySelectorAll(".week-btn");
+const typeButtons = document.querySelectorAll(".type-btn");
 const scheduleBody = document.getElementById("schedule-body");
 const scheduleTable = document.getElementById("schedule-table");
 const noClassesDiv = document.getElementById("no-classes");
@@ -318,10 +330,22 @@ function checkLessonStatus(startTimeStr, endTimeStr) {
 function parseLessonByWeek(lessonStr, weekNum) {
     if (!lessonStr) return "";
     const parts = lessonStr.split(" / ");
-    if (parts.length === 1) return parts[0]; // Якщо немає дробу, повертаємо предмет
-    
-    // Якщо є дріб (предмет1 / предмет2), беремо відповідно до тижня
+    if (parts.length === 1) return parts[0]; 
     return weekNum === 1 ? parts[0] : (parts[1] || parts[0]);
+}
+
+// Отримання правильного часу в залежності від режиму (звичайний/скорочений)
+function getLessonTiming(lesson) {
+    if (!isShortTime) {
+        return { time: lesson.time, startTime: lesson.startTime, endTime: lesson.endTime };
+    }
+    // Якщо скорочений розклад, шукаємо відповідність по оригінальному часу початку
+    const shortTiming = shortTimeMap[lesson.startTime];
+    if (shortTiming) {
+        return shortTiming;
+    }
+    // Якщо для цього часу немає варіанту скорочення (наприклад пара о 8:30 з першого варіанту), залишаємо оригінал
+    return { time: lesson.time, startTime: lesson.startTime, endTime: lesson.endTime };
 }
 
 // Головна функція яка відмальовує таблицю
@@ -333,9 +357,8 @@ function updateSchedule() {
 
     if (dayClasses === undefined || dayClasses.length === 0) {
         scheduleTable.classList.add("hidden");
-        // Перезапускаємо анімацію
         noClassesDiv.style.animation = 'none';
-        noClassesDiv.offsetHeight; /* trigger reflow */
+        noClassesDiv.offsetHeight; 
         noClassesDiv.style.animation = null; 
         noClassesDiv.classList.remove("hidden");
     } else {
@@ -352,19 +375,22 @@ function updateSchedule() {
             const teacherForWeek = parseLessonByWeek(lesson.teacher, currentWeek);
             const roomForWeek = parseLessonByWeek(lesson.room, currentWeek);
             
-            // Якщо на цьому тижні пари немає взагалі (наприклад, пустий рядок), пропускаємо
+            // Пропускаємо, якщо пари немає
             if (!subjectForWeek || subjectForWeek.trim() === "-" || subjectForWeek.trim() === "") continue;
             
             hasClassesThisWeek = true;
-            
             const row = document.createElement("tr");
+            
+            // Отримуємо правильний час в залежності від режиму (Звичайний / Скорочений)
+            const timing = getLessonTiming(lesson);
             
             // Визначаємо статус пари (тільки для сьогоднішнього дня)
             let statusBadge = "";
             let rowClass = "";
             
             if (currentDay === realDay) {
-                const status = checkLessonStatus(lesson.startTime, lesson.endTime);
+                // Перевіряємо статус по НОВОМУ часу
+                const status = checkLessonStatus(timing.startTime, timing.endTime);
                 if (status === "active") {
                     statusBadge = '<span class="status-badge status-active">Зараз йде</span>';
                     rowClass = 'class="current-lesson" title="Поточна пара"';
@@ -380,7 +406,7 @@ function updateSchedule() {
             }
             
             row.innerHTML = `
-                <td class="time-cell">${lesson.time}</td>
+                <td class="time-cell">${timing.time}</td>
                 <td>${subjectForWeek}</td>
                 <td>${teacherForWeek}</td>
                 <td>${roomForWeek}</td>
@@ -395,14 +421,13 @@ function updateSchedule() {
             scheduleBody.appendChild(row);
         }
         
-        // Якщо пари є, але саме на цей тиждень нічого не випало
         if (!hasClassesThisWeek) {
             scheduleTable.classList.add("hidden");
             noClassesDiv.classList.remove("hidden");
         }
     }
 
-    // Підсвітка активного дня
+    // Підсвітка кнопок
     for (let i = 0; i < dayButtons.length; i++) {
         const btn = dayButtons[i];
         if (parseInt(btn.getAttribute("data-day")) === currentDay) {
@@ -412,7 +437,6 @@ function updateSchedule() {
         }
     }
     
-    // Підсвітка активного тижня
     for (let i = 0; i < weekButtons.length; i++) {
         const btn = weekButtons[i];
         if (parseInt(btn.getAttribute("data-week")) === currentWeek) {
@@ -421,22 +445,29 @@ function updateSchedule() {
             btn.classList.remove("active");
         }
     }
+
+    for (let i = 0; i < typeButtons.length; i++) {
+        const btn = typeButtons[i];
+        const btnType = btn.getAttribute("data-type");
+        if ((btnType === "short" && isShortTime) || (btnType === "normal" && !isShortTime)) {
+            btn.classList.add("active");
+        } else {
+            btn.classList.remove("active");
+        }
+    }
 }
 
-// Оновлюємо таблицю кожну хвилину, щоб статуси пар змінювалися самі
+// Оновлюємо таблицю кожну хвилину
 setInterval(function() {
-    if (currentDay === realDay) { // Оновлюємо тільки якщо дивимося на сьогодні
-        updateSchedule();
-    }
+    if (currentDay === realDay) updateSchedule();
 }, 60000);
 
-// Зміна групи в списку
+// Додаємо слухачів подій на всі кнопки
 groupSelect.addEventListener("change", function(event) {
     currentGroup = event.target.value;
     updateSchedule(); 
 });
 
-// Клік по кнопках днів тижня
 for (let i = 0; i < dayButtons.length; i++) {
     dayButtons[i].addEventListener("click", function(event) {
         currentDay = parseInt(event.target.getAttribute("data-day"));
@@ -444,10 +475,17 @@ for (let i = 0; i < dayButtons.length; i++) {
     });
 }
 
-// Клік по кнопках тижня
 for (let i = 0; i < weekButtons.length; i++) {
     weekButtons[i].addEventListener("click", function(event) {
         currentWeek = parseInt(event.target.getAttribute("data-week"));
+        updateSchedule(); 
+    });
+}
+
+// Клік по кнопках режиму (звичайні / скорочені)
+for (let i = 0; i < typeButtons.length; i++) {
+    typeButtons[i].addEventListener("click", function(event) {
+        isShortTime = event.target.getAttribute("data-type") === "short";
         updateSchedule(); 
     });
 }
@@ -466,7 +504,6 @@ themeToggle.addEventListener("click", function() {
     }
 });
 
-// Відображаємо правильну іконку при старті
 if (isDarkTheme) themeToggle.textContent = '☀️';
 
 // Запуск при завантаженні сторінки

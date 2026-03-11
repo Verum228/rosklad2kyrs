@@ -149,7 +149,7 @@ select {
     transition: all 0.3s ease;
 }
 
-.week-toggle {
+.week-toggle, .type-toggle {
     display: flex;
     background-color: var(--card-bg);
     border-radius: 8px;
@@ -157,7 +157,7 @@ select {
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-.week-btn {
+.week-btn, .type-btn {
     border: none;
     background: none;
     padding: 0.5rem 1rem;
@@ -169,7 +169,7 @@ select {
     transition: all 0.2s ease;
 }
 
-.week-btn.active {
+.week-btn.active, .type-btn.active {
     background-color: var(--primary-color);
     color: white;
 }
@@ -391,12 +391,12 @@ tr.current-lesson:hover {
         width: 100%;
     }
 
-    select, .week-toggle {
+    select, .week-toggle, .type-toggle {
         width: 100%; /* Розтягуємо на всю ширину на телефоні */
     }
 
-    .week-btn {
-        flex: 1; /* Кнопки тижнів ділять ширину порівну */
+    .week-btn, .type-btn {
+        flex: 1; /* Кнопки ділять ширину порівну */
         text-align: center;
     }
     
