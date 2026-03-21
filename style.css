@@ -1,14 +1,14 @@
 /* Змінні для кольорів (Світла тема) */
 :root {
-    --primary-color: #4f46e5;
-    --primary-hover: #4338ca;
-    --bg-color: #f3f4f6;
+    --primary-color: #6366f1; /* Трішки м'якший, більш сучасний фіолетово-синій */
+    --primary-hover: #4f46e5;
+    --bg-color: #f8fafc; /* Дуже світлий сіро-блакитний фон (Slate 50) */
     --card-bg: #ffffff;
-    --text-main: #1f2937;
-    --text-muted: #6b7280;
-    --border-color: #e5e7eb;
-    --table-header: #f8fafc;
-    --row-hover: #f9fafb;
+    --text-main: #0f172a; /* Темніший, майже чорний для кращої читабельності (Slate 900) */
+    --text-muted: #64748b; /* Приємний сірий для другорядного тексту (Slate 500) */
+    --border-color: #e2e8f0; /* Ніжна рамка (Slate 200) */
+    --table-header: #f1f5f9; /* Світло-сірий для заголовків таблиці (Slate 100) */
+    --row-hover: #f8fafc;
     --current-lesson-bg: #eef2ff;
     --current-lesson-border: #818cf8;
 }
@@ -49,7 +49,7 @@ body {
 
 /* Градієнт для світлої теми */
 body:not([data-theme="dark"]) {
-    background-image: linear-gradient(135deg, #e0e7ff 0%, #f3f4f6 100%);
+    background-image: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); /* Красивий індиго градієнт */
 }
 
 .container {
@@ -57,7 +57,7 @@ body:not([data-theme="dark"]) {
     width: 100%;
     max-width: 1000px;
     border-radius: 16px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); /* Глибша, сучасна тінь (Shadow XL) */
     overflow: hidden;
     transition: background-color 0.3s ease, transform 0.3s ease;
     /* Анімація появи всієї картки */
@@ -131,8 +131,10 @@ h1 {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-wrap: wrap; /* Дозволяємо перенос, якщо не влазить */
     gap: 1rem;
     font-size: 1.1rem;
+    padding: 0.5rem;
 }
 
 select {
@@ -149,28 +151,29 @@ select {
     transition: all 0.3s ease;
 }
 
-.week-toggle, .type-toggle {
+.week-toggle, .type-toggle, .subgroup-toggle {
     display: flex;
-    background-color: var(--card-bg);
+    background-color: var(--card-bg); /* Повертаємо оригінальний колір карток */
     border-radius: 8px;
     overflow: hidden;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+    border: 1px solid var(--border-color); /* Додаємо рамку як на звичайних картках щоб прибрати "білий контур" */
 }
 
-.week-btn, .type-btn {
+.week-btn, .type-btn, .subgroup-btn {
     border: none;
-    background: none;
+    background: transparent;
     padding: 0.5rem 1rem;
     font-size: 0.9rem;
     font-family: inherit;
     font-weight: 500;
-    color: var(--text-main);
+    color: var(--text-main); /* Повертаємо оригінальний колір тексту */
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
-.week-btn.active, .type-btn.active {
-    background-color: var(--primary-color);
+.week-btn.active, .type-btn.active, .subgroup-btn.active {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
     color: white;
 }
 
@@ -207,10 +210,10 @@ main {
 }
 
 .day-btn.active {
-    background-color: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
     color: white;
     border-color: var(--primary-color);
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
     transform: translateY(-2px);
 }
 
@@ -300,14 +303,14 @@ tr.current-lesson:hover {
 }
 
 .status-active {
-    background-color: #10b981;
+    background-color: #059669; /* Свіжий смарагдовий (Emerald 600) */
     color: white;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 12px rgba(5, 150, 105, 0.4);
     animation: pulse 2s infinite;
 }
 
 .status-waiting {
-    background-color: #f59e0b;
+    background-color: #d97706; /* Приглушений теплий помаранчевий (Amber 600) */
     color: white;
 }
 
@@ -333,6 +336,15 @@ tr.current-lesson:hover {
     color: var(--text-muted);
     font-size: 1.3rem;
     animation: fadeInRow 0.5s ease-out forwards;
+}
+
+.num-cell {
+    width: 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 1.2rem;
+    padding-right: 0 !important;
 }
 
 .time-cell {
@@ -391,11 +403,11 @@ tr.current-lesson:hover {
         width: 100%;
     }
 
-    select, .week-toggle, .type-toggle {
+    select, .week-toggle, .type-toggle, .subgroup-toggle {
         width: 100%; /* Розтягуємо на всю ширину на телефоні */
     }
 
-    .week-btn, .type-btn {
+    .week-btn, .type-btn, .subgroup-btn {
         flex: 1; /* Кнопки ділять ширину порівну */
         text-align: center;
     }
@@ -412,6 +424,10 @@ tr.current-lesson:hover {
     }
     
     /* Щоб колонка з часом і статусом не займали забагато місця */
+    .num-cell {
+        font-size: 0.9rem;
+        padding-left: 0.4rem;
+    }
     .time-cell {
         font-size: 0.8rem;
     }
