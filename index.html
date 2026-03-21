@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uk">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
     <!-- Шрифт для краси -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <div class="container">
         <header>
@@ -41,6 +43,11 @@
                     <button id="normal-time-btn" class="type-btn active" data-type="normal">Звичайні</button>
                     <button id="short-time-btn" class="type-btn" data-type="short">Скорочені пари</button>
                 </div>
+
+                <div class="subgroup-toggle">
+                    <button id="sub-a-btn" class="subgroup-btn active" data-subgroup="A">Підгрупа А</button>
+                    <button id="sub-b-btn" class="subgroup-btn" data-subgroup="B">Підгрупа Б</button>
+                </div>
             </div>
         </header>
 
@@ -59,18 +66,19 @@
                 <table id="schedule-table">
                     <thead>
                         <tr>
-                            <th>Час</th>
-                            <th>Дисципліна</th>
-                            <th>Викладач</th>
-                            <th>Аудиторія</th>
-                            <th>Статус</th>
-                        </tr>
+                        <th class="num-cell">№</th>
+                        <th>Час</th>
+                        <th>Дисципліна</th>
+                        <th>Викладач</th>
+                        <th>Аудиторія</th>
+                        <th>Статус</th>
+                    </tr>
                     </thead>
                     <tbody id="schedule-body">
                         <!-- Сюди JS буде додавати пари -->
                     </tbody>
                 </table>
-                
+
                 <!-- Це показується якщо пар немає -->
                 <div id="no-classes" class="hidden">
                     <p>🎉 Пар немає! Можна відпочивати.</p>
@@ -82,4 +90,5 @@
     <!-- Підключаємо наш файл скріптів -->
     <script src="script.js"></script>
 </body>
+
 </html>
