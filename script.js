@@ -262,6 +262,8 @@ const shortTimeMap = {
     "15:40": { time: "14:05 - 15:05", startTime: "14:05", endTime: "15:05" }  // 5 пара (якщо є)
 };
 
+let currentSubgroup = "A"; // 'A', 'B'
+
 // Зчитуємо тему з пам'яті браузера
 let isDarkTheme = localStorage.getItem('theme') === 'dark';
 if (isDarkTheme) document.body.setAttribute('data-theme', 'dark');
@@ -276,6 +278,7 @@ const groupSelect = document.getElementById("group-select");
 const dayButtons = document.querySelectorAll(".day-btn");
 const weekButtons = document.querySelectorAll(".week-btn");
 const typeButtons = document.querySelectorAll(".type-btn");
+const subgroupButtons = document.querySelectorAll(".subgroup-btn");
 const scheduleBody = document.getElementById("schedule-body");
 const scheduleTable = document.getElementById("schedule-table");
 const noClassesDiv = document.getElementById("no-classes");
@@ -326,12 +329,132 @@ function checkLessonStatus(startTimeStr, endTimeStr) {
     }
 }
 
-// Розбір предмета по тижню
-function parseLessonByWeek(lessonStr, weekNum) {
-    if (!lessonStr) return "";
-    const parts = lessonStr.split(" / ");
-    if (parts.length === 1) return parts[0]; 
-    return weekNum === 1 ? parts[0] : (parts[1] || parts[0]);
+// Розумне розбиття пар на підгрупи та тижні
+function getLessonDetailsForWeekAndSubgroup(lesson, weekNum, subgroup) {
+    if (!lesson.subject) return { subject: "", teacher: "", room: "" };
+    
+    // Розділяємо на частини скісними рисками або дефісами 
+    let sParts = lesson.subject.split(/\s+(?:\/|\-)\s+/);
+    let tParts = (lesson.teacher || "").split(/\s+(?:\/|\-)\s+/);
+    let rParts = (lesson.room || "").split(/\s+(?:\/|\-)\s+/);
+    
+    let activeIndices = [];
+    let hasMarker = sParts.some(p => p.includes('(А') || p.includes('(Б') || p.includes('А групи') || p.includes('Б групи'));
+    
+    if (!hasMarker) {
+        // Якщо немає міток підгруп, це просто 1 / 2 тиждень
+        if (sParts.length === 1) {
+            activeIndices.push(0);
+        } else {
+            activeIndices.push(weekNum === 1 ? 0 : 1);
+        }
+    } else {
+        // Перебираємо всі предмети і дивимось, до якої групи та тижня вони належать
+        for (let i = 0; i < sParts.length; i++) {
+            let p = sParts[i];
+            
+            let appliesToA = false;
+            let appliesToB = false;
+            let appliesToWeek1 = false;
+            let appliesToWeek2 = false;
+            
+            if (p.includes('(А/Б)')) {
+                appliesToA = (weekNum === 1);
+                appliesToB = (weekNum === 2);
+                appliesToWeek1 = true;
+                appliesToWeek2 = true;
+            } else if (p.includes('(Б/А)')) {
+                appliesToA = (weekNum === 2);
+                appliesToB = (weekNum === 1);
+                appliesToWeek1 = true;
+                appliesToWeek2 = true;
+            } else if (p.includes('(А)')) {
+                appliesToA = true;
+                let aPartsCount = sParts.filter(x => x.includes('(А)') && !x.includes('(А/Б)') && !x.includes('(Б/А)')).length;
+                if (aPartsCount > 1) {
+                    let order = sParts.filter(x => x.includes('(А)') && !x.includes('(А/Б)') && !x.includes('(Б/А)')).indexOf(p);
+                    if (order === 0) appliesToWeek1 = true;
+                    if (order === 1) appliesToWeek2 = true;
+                } else {
+                    appliesToWeek1 = true;
+                    appliesToWeek2 = true;
+                }
+            } else if (p.includes('(Б)') || p.includes('(Б )')) {
+                appliesToB = true;
+                let bPartsCount = sParts.filter(x => (x.includes('(Б)') || x.includes('(Б )')) && !x.includes('(А/Б)') && !x.includes('(Б/А)')).length;
+                if (bPartsCount > 1) {
+                    let order = sParts.filter(x => (x.includes('(Б)') || x.includes('(Б )')) && !x.includes('(А/Б)') && !x.includes('(Б/А)')).indexOf(p);
+                    if (order === 0) appliesToWeek1 = true;
+                    if (order === 1) appliesToWeek2 = true;
+                } else {
+                    appliesToWeek1 = true;
+                    appliesToWeek2 = true;
+                }
+            } else {
+                appliesToA = true;
+                appliesToB = true;
+                let unmarkedParts = sParts.filter(x => !x.includes('(А') && !x.includes('(Б'));
+                if (unmarkedParts.length > 1) {
+                    let order = unmarkedParts.indexOf(p);
+                    if (order === 0) appliesToWeek1 = true;
+                    if (order === 1) appliesToWeek2 = true;
+                } else {
+                    appliesToWeek1 = true;
+                    appliesToWeek2 = true;
+                }
+            }
+            
+            let isActive = false;
+            let weekMatch = (weekNum === 1 && appliesToWeek1) || (weekNum === 2 && appliesToWeek2);
+            
+            if (subgroup === 'all') {
+                if (weekMatch) isActive = true;
+            } else if (subgroup === 'A') {
+                if (weekMatch && appliesToA) isActive = true;
+            } else if (subgroup === 'B') {
+                if (weekMatch && appliesToB) isActive = true;
+            }
+            
+            if (isActive) {
+                activeIndices.push(i);
+            }
+        }
+    }
+    
+    // Формуємо фінальні текстові значення
+    let finalSubject = [];
+    let finalTeacher = [];
+    let finalRoom = [];
+    
+    if (activeIndices.length === 0) return { subject: "", teacher: "", room: "" };
+    
+    for (let idx of activeIndices) {
+        let cleanSubj = sParts[idx];
+        if (subgroup !== 'all') cleanSubj = cleanSubj.replace(/\(А\/Б\)|\(Б\/А\)|\(А\)|\(Б\)|\(Б \)/g, '').trim();
+        finalSubject.push(cleanSubj);
+        
+        let t;
+        if (tParts.length === sParts.length) t = tParts[idx];
+        else if (tParts.length === 2 && sParts.length === 3) t = (idx === 0 || idx === 1) ? tParts[0] : tParts[1];
+        else t = tParts[idx] || tParts[tParts.length-1];
+        
+        if (t !== undefined && subgroup !== 'all') t = t.replace(/\(А\/Б\)|\(Б\/А\)|\(А\)|\(Б\)|\(Б \)/g, '').trim();
+        finalTeacher.push(t || "");
+        
+        let r;
+        if (rParts.length === sParts.length) r = rParts[idx];
+        else if (rParts.length === 2 && sParts.length === 3) r = (idx === 0 || idx === 1) ? rParts[0] : rParts[1];
+        else r = rParts[idx] || rParts[rParts.length-1];
+        
+        if (r !== undefined && subgroup !== 'all') r = r.replace(/\(А\/Б\)|\(Б\/А\)|\(А\)|\(Б\)|\(Б \)/g, '').trim();
+        finalRoom.push(r || "");
+    }
+    
+    return {
+        subject: finalSubject.join(" / "),
+        teacher: finalTeacher.join(" / "),
+        room: finalRoom.join(" / ")
+    };
 }
 
 // Отримання правильного часу в залежності від режиму (звичайний/скорочений)
@@ -339,12 +462,10 @@ function getLessonTiming(lesson) {
     if (!isShortTime) {
         return { time: lesson.time, startTime: lesson.startTime, endTime: lesson.endTime };
     }
-    // Якщо скорочений розклад, шукаємо відповідність по оригінальному часу початку
     const shortTiming = shortTimeMap[lesson.startTime];
     if (shortTiming) {
         return shortTiming;
     }
-    // Якщо для цього часу немає варіанту скорочення (наприклад пара о 8:30 з першого варіанту), залишаємо оригінал
     return { time: lesson.time, startTime: lesson.startTime, endTime: lesson.endTime };
 }
 
@@ -370,26 +491,21 @@ function updateSchedule() {
         for (let i = 0; i < dayClasses.length; i++) {
             const lesson = dayClasses[i];
             
-            // Витягуємо інформацію для обраного тижня
-            const subjectForWeek = parseLessonByWeek(lesson.subject, currentWeek);
-            const teacherForWeek = parseLessonByWeek(lesson.teacher, currentWeek);
-            const roomForWeek = parseLessonByWeek(lesson.room, currentWeek);
+            // Витягуємо інформацію для обраного тижня ТА підгрупи
+            const details = getLessonDetailsForWeekAndSubgroup(lesson, currentWeek, currentSubgroup);
             
-            // Пропускаємо, якщо пари немає
-            if (!subjectForWeek || subjectForWeek.trim() === "-" || subjectForWeek.trim() === "") continue;
+            // Пропускаємо, якщо пари немає для цієї підгрупи на цьому тижні
+            if (!details.subject || details.subject.trim() === "-" || details.subject.trim() === "") continue;
             
             hasClassesThisWeek = true;
             const row = document.createElement("tr");
             
-            // Отримуємо правильний час в залежності від режиму (Звичайний / Скорочений)
             const timing = getLessonTiming(lesson);
             
-            // Визначаємо статус пари (тільки для сьогоднішнього дня)
             let statusBadge = "";
             let rowClass = "";
             
             if (currentDay === realDay) {
-                // Перевіряємо статус по НОВОМУ часу
                 const status = checkLessonStatus(timing.startTime, timing.endTime);
                 if (status === "active") {
                     statusBadge = '<span class="status-badge status-active">Зараз йде</span>';
@@ -405,11 +521,16 @@ function updateSchedule() {
                 statusBadge = '<span class="status-badge status-done">Завершено</span>';
             }
             
+            // Визначаємо абсолютний номер пари за її початковим часом
+            const lessonNumbers = { "09:25": 1, "10:55": 2, "12:40": 3, "14:10": 4, "15:40": 5 };
+            const lessonNum = lessonNumbers[lesson.startTime] || "-";
+            
             row.innerHTML = `
+                <td class="num-cell">${lessonNum}</td>
                 <td class="time-cell">${timing.time}</td>
-                <td>${subjectForWeek}</td>
-                <td>${teacherForWeek}</td>
-                <td>${roomForWeek}</td>
+                <td>${details.subject}</td>
+                <td>${details.teacher}</td>
+                <td>${details.room}</td>
                 <td>${statusBadge}</td>
             `;
             
@@ -455,6 +576,15 @@ function updateSchedule() {
             btn.classList.remove("active");
         }
     }
+    
+    for (let i = 0; i < subgroupButtons.length; i++) {
+        const btn = subgroupButtons[i];
+        if (btn.getAttribute("data-subgroup") === currentSubgroup) {
+            btn.classList.add("active");
+        } else {
+            btn.classList.remove("active");
+        }
+    }
 }
 
 // Оновлюємо таблицю кожну хвилину
@@ -486,6 +616,14 @@ for (let i = 0; i < weekButtons.length; i++) {
 for (let i = 0; i < typeButtons.length; i++) {
     typeButtons[i].addEventListener("click", function(event) {
         isShortTime = event.target.getAttribute("data-type") === "short";
+        updateSchedule(); 
+    });
+}
+
+// Клік по кнопках підгруп (Всі / А / Б)
+for (let i = 0; i < subgroupButtons.length; i++) {
+    subgroupButtons[i].addEventListener("click", function(event) {
+        currentSubgroup = event.target.getAttribute("data-subgroup");
         updateSchedule(); 
     });
 }
